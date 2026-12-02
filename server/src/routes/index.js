@@ -1,4 +1,5 @@
 import express from 'express';
+import authRouter from './auth.router.js';
 
 const router = express.Router();
 
@@ -8,5 +9,7 @@ router.get('/health', (_req, res) =>
         timestamp: new Date().toISOString(),
     }),
 );
+
+router.use('/auth', authRouter);
 
 export default router;
