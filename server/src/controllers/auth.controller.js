@@ -31,8 +31,16 @@ async function login(_req, res) {
     const data = username ? { username } : { email };
 
     const user = await findUser(data);
+    let isPasswordMatch = false;
 
-    const isPasswordMatch = await user.comparePassword(password);
+    if (user) {
+        isPasswordMatch = await user.comparePassword(password);
+    } else {
+        return res.status(Constants.HTTP_STATUS.UNAUTHORIZED).json({
+            status: 'fail',
+            message: 'user does not exist',
+        });
+    }
 
     const userInfo = user.toObject();
     delete userInfo.password;
