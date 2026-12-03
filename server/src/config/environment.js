@@ -7,6 +7,8 @@ const environment = {
     clientUrl: process.env.CLIENT_URL || 'http://localhost:3000',
     logLevel: process.env.LOG_LEVEL || 'info',
     mongodb_uri: process.env.MONGODB_URI || 'null',
+    bcryp_salt_factor: process.env.BCRYPT_SALT_FACTOR || 12,
+    jwt: process.env.JWT_SECRET_TOKEN || 'token',
 };
 
 environment.isProduction = environment.nodeEnv === 'production';

@@ -1,19 +1,24 @@
-import User from '../models/user.model.js';
+import Users from '../models/user.model.js';
 
 async function newUser(name, username, email, phoneNumber, password) {
     try {
-        const user = await User.create({
+        const user = await Users.create({
             name,
             username,
             email,
             phoneNumber,
             password,
         }).then((user) => user);
-        console.log(user);
+
         return { status: 'success', data: user };
     } catch (err) {
         return { status: 'false', data: err.message };
     }
 }
 
-export { newUser };
+async function findUser(data) {
+    const user = await Users.findOne(data);
+    return user;
+}
+
+export { newUser, findUser };

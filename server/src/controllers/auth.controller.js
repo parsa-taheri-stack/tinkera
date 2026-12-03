@@ -1,5 +1,6 @@
 import { Constants } from '../config/constants.js';
-import { newUser } from '../services/user.service.js';
+import { newUser, findUser } from '../services/user.service.js';
+import { signJwt, verifyJwt } from '../utils/jwt.js';
 
 async function register(_req, res) {
     const { name, username, email, phoneNumber, password } = _req.body;
@@ -25,4 +26,51 @@ async function register(_req, res) {
     }
 }
 
-export { register };
+async function login(_req, res) {
+    const { username, email, password } = _req.body;
+    const data = username ? { username } : { email };
+
+    const user = await findUser(data);
+
+    const isPasswordMatch = await user.comparePassword(password);
+
+    const userInfo = user.toObject();
+    delete userInfo.password;
+    delete userInfo.otp;
+
+    const cookieOptions = {
+        httpOnly: true,
+    };
+
+    const { refreshToken, accessToken } = await signJwt(userInfo);
+
+    res.cookie('accessToken', accessToken, cookieOptions);
+    res.cookie('refreshToken', refreshToken, cookieOptions);
+
+    if (isPasswordMatch) {
+        res.status(Constants.HTTP_STATUS.OK).json({
+            status: 'success',
+            data: { userInfo },
+        });
+    } else {
+        res.status(Constants.HTTP_STATUS.UNAUTHORIZED).json({
+            status: 'fail',
+            message: 'username or password is not true',
+        });
+    }
+}
+
+async function getMe(_req, res) {
+    const user = _req.user;
+    res.status(Constants.HTTP_STATUS.OK).json(user);
+}
+
+async function logout(_req, res) {
+    res.clearCookie('accessToken', 'refreshToken');
+    res.status(Constants.HTTP_STATUS.OK).json({
+        status: 'success',
+        message: 'logout succesfully',
+    });
+}
+
+export { register, login, getMe, logout };

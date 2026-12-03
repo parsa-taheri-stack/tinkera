@@ -1,4 +1,6 @@
 import mongoose from 'mongoose';
+import environment from '../config/environment.js';
+import bcrypt from 'bcrypt';
 
 const UserSchema = mongoose.Schema(
     {
@@ -51,7 +53,16 @@ const UserSchema = mongoose.Schema(
     { timestamps: true },
 );
 
-UserSchema.pre('save', function () {});
+UserSchema.pre('save', async function () {
+    const salt = await bcrypt.genSalt(environment.bcryp_salt_factor);
+    const hash = await bcrypt.hash(this.password, salt);
+    this.password = await hash;
+});
+
+UserSchema.methods.comparePassword = async function (password) {
+    const isTrue = await bcrypt.compare(password, this.password);
+    return isTrue;
+};
 
 const User = mongoose.model('user', UserSchema);
 
