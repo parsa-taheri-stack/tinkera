@@ -54,7 +54,7 @@ const UserSchema = mongoose.Schema(
 );
 
 UserSchema.pre('save', async function () {
-    const salt = await bcrypt.genSalt(environment.bcryp_salt_factor);
+    const salt = await bcrypt.genSalt(environment.bcrypt_salt_factor);
     const hash = await bcrypt.hash(this.password, salt);
     this.password = await hash;
 });
