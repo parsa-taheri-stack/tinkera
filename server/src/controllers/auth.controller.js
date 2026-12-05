@@ -1,6 +1,7 @@
 import { Constants } from '../config/constants.js';
 import { newUser, findUser } from '../services/user.service.js';
 import { signJwt, verifyJwt } from '../utils/jwt.js';
+import CookieOptions from '../config/cookieOptions.js';
 
 async function register(_req, res) {
     const { name, username, email, phoneNumber, password } = _req.body;
@@ -28,7 +29,8 @@ async function register(_req, res) {
 
 async function login(_req, res) {
     const { username, email, password } = _req.body;
-    const data = username ? { username } : { email };
+    const data = username ? { username: username } : { email: email };
+    console.log(data);
 
     const user = await findUser(data);
     let isPasswordMatch = false;
@@ -41,10 +43,6 @@ async function login(_req, res) {
             message: 'user does not exist',
         });
     }
-
-    const cookieOptions = {
-        httpOnly: true,
-    };
 
     if (isPasswordMatch) {
         // gen new otp before login
@@ -61,8 +59,8 @@ async function login(_req, res) {
 
         // generate tokens and set it into response
         const { refreshToken, accessToken } = await signJwt(userInfo);
-        res.cookie('accessToken', accessToken, cookieOptions);
-        res.cookie('refreshToken', refreshToken, cookieOptions);
+        res.cookie('accessToken', accessToken, CookieOptions);
+        res.cookie('refreshToken', refreshToken, CookieOptions);
 
         res.status(Constants.HTTP_STATUS.OK).json({
             status: 'success',
@@ -110,4 +108,30 @@ async function otp(_req, res) {
     }
 }
 
-export { register, login, getMe, logout, otp };
+async function newToken(_req, res) {
+    const token = _req.cookies?.accessToken;
+
+    if (!token) {
+        return res
+            .status(Constants.HTTP_STATUS.UNAUTHORIZED)
+            .json({ status: 'fail', message: 'user not authorized' });
+    }
+    const data = await verifyJwt(token);
+
+    const user = await findUser({ _id: data._id });
+    console.log(user);
+    const userInfo = user.toObject();
+    delete userInfo.password;
+    delete userInfo.otp;
+
+    const { refreshToken, accessToken } = await signJwt(userInfo);
+
+    res.cookie('refreshToken', refreshToken, CookieOptions);
+
+    res.status(Constants.HTTP_STATUS.OK).json({
+        status: 'success',
+        message: 'new Token generated successfully ',
+    });
+}
+
+export { register, login, getMe, logout, otp, newToken };
