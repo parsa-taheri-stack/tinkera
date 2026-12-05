@@ -42,20 +42,28 @@ async function login(_req, res) {
         });
     }
 
-    const userInfo = user.toObject();
-    delete userInfo.password;
-    delete userInfo.otp;
-
     const cookieOptions = {
         httpOnly: true,
     };
 
-    const { refreshToken, accessToken } = await signJwt(userInfo);
-
-    res.cookie('accessToken', accessToken, cookieOptions);
-    res.cookie('refreshToken', refreshToken, cookieOptions);
-
     if (isPasswordMatch) {
+        // gen new otp before login
+        const newOtpCode =
+            Math.floor(Math.random() * (99999 - 10000 + 1)) + 10000;
+        user.otp = newOtpCode;
+        user.verified = false;
+        user.save();
+
+        //make userinfo secure (no password and otp )
+        const userInfo = user.toObject();
+        delete userInfo.password;
+        delete userInfo.otp;
+
+        // generate tokens and set it into response
+        const { refreshToken, accessToken } = await signJwt(userInfo);
+        res.cookie('accessToken', accessToken, cookieOptions);
+        res.cookie('refreshToken', refreshToken, cookieOptions);
+
         res.status(Constants.HTTP_STATUS.OK).json({
             status: 'success',
             data: { userInfo },
@@ -81,4 +89,25 @@ async function logout(_req, res) {
     });
 }
 
-export { register, login, getMe, logout };
+async function otp(_req, res) {
+    const { otp, username } = _req.body;
+    const user = await findUser({ username });
+
+    if ((user.otp == otp, typeof otp == Number)) {
+        user.otp = null;
+        user.verified = true;
+        await user.save();
+        res.status(Constants.HTTP_STATUS.OK).json({
+            status: 'success',
+            message: 'user otp verified successfull',
+        });
+    } else {
+        res.status(Constants.HTTP_STATUS.UNAUTHORIZED).json({
+            status: 'fail',
+            message:
+                'username or otp is not true , or maybe you trying hack us , do you ? ',
+        });
+    }
+}
+
+export { register, login, getMe, logout, otp };

@@ -49,11 +49,17 @@ const UserSchema = mongoose.Schema(
             type: Number,
             default: Math.floor(Math.random() * (99999 - 10000 + 1)) + 10000,
         },
+        verified: {
+            type: Boolean,
+            default: false,
+        },
     },
     { timestamps: true },
 );
 
 UserSchema.pre('save', async function () {
+    if (!this.isModified('password')) return null;
+
     const salt = await bcrypt.genSalt(environment.bcrypt_salt_factor);
     const hash = await bcrypt.hash(this.password, salt);
     this.password = await hash;

@@ -8,4 +8,8 @@ router.post('/register', controllers.register);
 router.post('/login', controllers.login);
 router.get('/get_me', secureRoute, controllers.getMe);
 router.all('/logout', secureRoute, controllers.logout);
+
+// otp routes
+router.post('/otp_verify', controllers.otp);
+
 export default router;
