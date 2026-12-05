@@ -1,6 +1,6 @@
 import { Constants } from '../config/constants.js';
 import { newUser, findUser } from '../services/user.service.js';
-import { signJwt, verifyJwt } from '../utils/jwt.js';
+import { signJwt } from '../utils/jwt.js';
 import CookieOptions from '../config/cookieOptions.js';
 
 async function register(_req, res) {
@@ -30,7 +30,6 @@ async function register(_req, res) {
 async function login(_req, res) {
     const { username, email, password } = _req.body;
     const data = username ? { username: username } : { email: email };
-    console.log(data);
 
     const user = await findUser(data);
     let isPasswordMatch = false;
@@ -109,22 +108,14 @@ async function otp(_req, res) {
 }
 
 async function newToken(_req, res) {
-    const token = _req.cookies?.accessToken;
-
-    if (!token) {
-        return res
-            .status(Constants.HTTP_STATUS.UNAUTHORIZED)
-            .json({ status: 'fail', message: 'user not authorized' });
-    }
-    const data = await verifyJwt(token);
-
+    const data = _req.user;
     const user = await findUser({ _id: data._id });
-    console.log(user);
+
     const userInfo = user.toObject();
     delete userInfo.password;
     delete userInfo.otp;
 
-    const { refreshToken, accessToken } = await signJwt(userInfo);
+    const { refreshToken } = await signJwt(userInfo);
 
     res.cookie('refreshToken', refreshToken, CookieOptions);
 

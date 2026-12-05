@@ -13,5 +13,6 @@ router.all('/logout', secureRoute, controllers.logout);
 router.post('/otp_verify', controllers.otp);
 
 // new refresh token route
-router.get('/new_token', controllers.newToken);
+router.get('/new_token', secureRoute, controllers.newToken);
+
 export default router;
